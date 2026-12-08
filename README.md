@@ -4,6 +4,9 @@
 로드밸런싱 → 데이터베이스 → 모니터링 → 부하 테스트 → 장애 발생/대응**까지 전 과정을 다루는
 시스템/필드 엔지니어 포트폴리오 프로젝트입니다.
 
+> 📚 **학습 로드맵**: 이 프로젝트를 AX·DevOps·CI/CD·인프라·MLOps 5개 트랙으로 확장하며 공부한 기록은
+> [docs/learning/](docs/learning/README.md)에 있습니다.
+
 ## 목표
 
 - 300명 규모 사내 서비스를 가정한 인프라를 처음부터 설계하고 구축
@@ -86,6 +89,16 @@ linuxinfrastructure/
 5. **[느린-정상 인스턴스가 자동 배제되지 않는 한계 발견](docs/incident-reports/2026-09-13-cpu-exhaustion-test.md)** — passive health check는 에러만 감지, 응답 지연은 감지 못함 (향후 개선 과제로 기록)
 
 ## 시작하기
+
+`make help`로 명령 목록을 볼 수 있습니다. (자세한 설명: [DevOps 01](docs/learning/02-devops/01-dev-environment.md))
+
+```bash
+make up      # 운영과 같은 구성으로 기동 (infra/.env 없으면 자동 생성)
+make dev     # 개발 모드: 코드 수정 즉시 반영, DB 포트 127.0.0.1 개방
+make down
+```
+
+직접 실행하려면:
 
 ```bash
 # .env는 docker compose 실행 위치(infra/) 기준으로 로드되므로 infra/.env로 복사
