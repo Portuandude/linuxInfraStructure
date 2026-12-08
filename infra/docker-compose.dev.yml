@@ -1,0 +1,37 @@
+# 개발용 오버레이(override) 파일
+#
+# 운영용 docker-compose.yml 위에 "개발할 때만 달라지는 부분"만 덮어씁니다.
+# 같은 이미지·같은 네트워크·같은 서비스 이름을 쓰므로 로컬과 운영의 차이가 이 파일 하나로 드러납니다.
+#
+# 사용법 (루트에서):   make dev
+# 직접 실행 (infra/):  docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+#
+# 자세한 설명: docs/learning/02-devops/01-dev-environment.md
+
+# x- 로 시작하는 키는 Compose가 무시하는 "메모장" 영역 → YAML 앵커로 공통 설정을 재사용
+x-app-dev: &app-dev
+  # 소스 폴더를 컨테이너 안에 그대로 연결 → 호스트에서 코드를 고치면 컨테이너가 바로 본다
+  volumes:
+    - ./app/src:/usr/src/app/src:ro
+  # node --watch: 파일이 바뀌면 프로세스를 자동 재시작 (이미지 재빌드 불필요)
+  command: ["node", "--watch", "src/index.js"]
+
+services:
+  app1:
+    <<: *app-dev
+    environment:
+      - NODE_ENV=development
+  app2:
+    <<: *app-dev
+    environment:
+      - NODE_ENV=development
+  app3:
+    <<: *app-dev
+    environment:
+      - NODE_ENV=development
+
+  # 개발 중에는 DBeaver·psql 같은 도구로 DB를 직접 들여다볼 일이 많아 포트를 연다.
+  # 단, 127.0.0.1에만 바인딩해서 같은 PC에서만 접속 가능 (운영 파일에는 이 설정이 없음)
+  db:
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
