@@ -1,0 +1,101 @@
+# CI — PR을 열거나 develop/main에 push할 때마다 자동으로 검사한다.
+# 설명: docs/learning/03-cicd/01-tests-and-ci.md
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+# 같은 브랜치에 연속으로 push하면 이전 실행은 취소하고 최신 것만 검사
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # 1) App 테스트: 단위 테스트 → 실제 Postgres로 통합 테스트
+  app-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/app
+
+    # GitHub이 잡(job) 옆에 Postgres 컨테이너를 같이 띄워준다
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: app_user
+          POSTGRES_PASSWORD: changeme
+          POSTGRES_DB: company_service
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U app_user -d company_service"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: app_user
+      PGPASSWORD: changeme
+      PGDATABASE: company_service
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24          # Dockerfile(node:24-alpine)과 같은 버전
+          cache: npm
+          cache-dependency-path: infra/app/package-lock.json
+
+      - name: 의존성 설치
+        run: npm ci
+
+      - name: 단위 테스트 (DB 없이)
+        run: npm test
+
+      - name: DB 스키마·샘플 데이터 적재 (compose의 docker-entrypoint-initdb.d와 같은 파일)
+        run: |
+          for f in ../db/init/*.sql; do
+            echo "== $f"
+            psql -v ON_ERROR_STOP=1 -q -f "$f"
+          done
+
+      - name: 통합 테스트 (실제 Postgres)
+        run: npm run test:integration
+
+  # 2) 인프라 설정 검사: compose 문법, 이미지 빌드
+  infra-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: compose 설정 검사 (운영 / 개발 오버레이)
+        working-directory: infra
+        run: |
+          cp ../.env.example .env
+          docker compose -f docker-compose.yml config -q
+          docker compose -f docker-compose.yml -f docker-compose.dev.yml config -q
+
+      - name: App 이미지 빌드
+        run: docker build -t company-app:ci infra/app
+
+      - name: Nginx 이미지 빌드
+        run: docker build -t company-nginx:ci infra/nginx
+
+      - name: App 이미지 스모크 테스트 (컨테이너가 떠서 /health 응답하는지)
+        run: |
+          docker run -d --name app -p 3000:3000 company-app:ci
+          for i in $(seq 1 15); do
+            curl -fsS localhost:3000/health && exit 0
+            sleep 1
+          done
+          docker logs app
+          exit 1

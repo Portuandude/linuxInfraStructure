@@ -40,6 +40,17 @@ npm run dev      # --watch 로 파일 변경 자동 반영
 DB 없이 실행하면 `/health`·`/`는 정상 응답하고, `/ready`와 `/api/*`는 503/500으로 실패합니다
 (연결 실패가 명확한 에러 메시지로 나타나는지 확인하는 용도로도 사용 가능).
 
+## 테스트
+
+| 명령 | 내용 | DB 필요 |
+|---|---|---|
+| `npm test` | 단위 테스트 (`test/unit.test.js`) — 헬스체크, 메트릭, 입력값 검사 | ✗ |
+| `npm run test:integration` | 통합 테스트 (`test/integration.test.js`) — 실제 SQL, 중복 예약 409 | ✓ (`PG*` 환경변수) |
+
+코드 구조: `src/app.js`(Express 앱 정의)와 `src/index.js`(포트 열기)를 분리해, 테스트가 앱을 임의 포트로
+띄울 수 있게 했습니다. PR마다 GitHub Actions(`.github/workflows/ci.yml`)가 두 테스트를 모두 실행합니다.
+설명: [CI/CD 01](../../docs/learning/03-cicd/01-tests-and-ci.md)
+
 ## Docker (Nginx + App + DB 전체 기동)
 
 ```bash
