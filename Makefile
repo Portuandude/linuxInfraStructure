@@ -8,7 +8,7 @@ COMPOSE_DEV := $(COMPOSE) -f docker-compose.dev.yml
 CORE        := nginx app1 app2 app3 db
 
 .DEFAULT_GOAL := help
-.PHONY: help env up dev dev-core down ps logs config check clean loadtest
+.PHONY: help env up dev dev-core down ps logs config check test test-int clean loadtest
 
 help: ## 사용 가능한 명령 목록
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  make %-10s %s\n", $$1, $$2}'
@@ -40,6 +40,12 @@ config: env ## 개발 모드에서 실제로 적용될 최종 설정 출력 (오
 check: ## 기동 후 간단 점검: LB 분산, readiness
 	@for i in 1 2 3 4 5 6; do curl -s localhost/ | grep -o '"instance":"[^"]*"'; done
 	@curl -s -o /dev/null -w "ready: %{http_code}\n" localhost/ready
+
+test: ## App 단위 테스트 (DB 불필요, Node 설치 필요)
+	cd infra/app && npm ci && npm test
+
+test-int: ## App 통합 테스트 — make dev 로 DB가 127.0.0.1:5432에 떠 있어야 함
+	cd infra/app && PGHOST=127.0.0.1 npm run test:integration
 
 clean: ## ⚠️ 컨테이너 + DB/모니터링 데이터 볼륨까지 삭제 (처음 상태로)
 	cd $(COMPOSE_DIR) && $(COMPOSE_DEV) down -v
