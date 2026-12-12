@@ -1,0 +1,49 @@
+# AX 백오피스 로컬 실행
+#   docker compose up -d --build                    # 웹 + PostgreSQL (LLM은 규칙 기반)
+#   LLM_PROVIDER=ollama docker compose --profile ollama up -d --build   # 로컬 LLM까지
+# 접속: http://localhost:8000  (데모 데이터: docker compose exec web python manage.py seed_demo)
+services:
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_DB: ${POSTGRES_DB:-ax_backoffice}
+      POSTGRES_USER: ${POSTGRES_USER:-ax_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-true}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      LLM_PROVIDER: ${LLM_PROVIDER:-fake}
+      OLLAMA_URL: http://ollama:11434
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ax_backoffice}
+      POSTGRES_USER: ${POSTGRES_USER:-ax_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+    volumes:
+      - ax_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 10
+
+  # 선택: 로컬 LLM. 처음 한 번 모델 받기 → docker compose exec ollama ollama pull qwen2.5:3b
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ollama"]
+    volumes:
+      - ax_ollama:/root/.ollama
+
+volumes:
+  ax_db:
+  ax_ollama:

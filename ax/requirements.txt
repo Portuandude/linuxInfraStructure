@@ -1,0 +1,5 @@
+Django>=5.2,<5.3        # LTS 버전 (장기 지원)
+psycopg[binary]>=3.2,<4 # PostgreSQL 드라이버
+gunicorn>=23,<24        # 운영용 WSGI 서버
+anthropic>=2.20,<3        # (선택) LLM_PROVIDER=claude 일 때만 사용
+whitenoise>=6.8,<7      # gunicorn에서 css/js 같은 정적 파일 제공
