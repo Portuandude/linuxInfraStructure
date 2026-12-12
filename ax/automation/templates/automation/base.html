@@ -1,0 +1,31 @@
+{% load static %}<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}AX 백오피스{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'automation/app.css' %}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{% url 'automation:dashboard' %}">AX 백오피스</a>
+    {% if user.is_authenticated %}
+    <nav>
+      <a href="{% url 'automation:dashboard' %}">대시보드</a>
+      <a href="{% url 'automation:request_list' %}">요청 목록</a>
+      <a href="{% url 'automation:request_create' %}">요청하기</a>
+      <a href="{% url 'automation:weekly_report' %}">주간 리포트</a>
+      {% if user.is_staff %}<a href="{% url 'admin:index' %}">관리자</a>{% endif %}
+      <form method="post" action="{% url 'logout' %}" class="inline">{% csrf_token %}<button class="link">로그아웃</button></form>
+    </nav>
+    {% endif %}
+  </header>
+  <main class="container">
+    {% for message in messages %}<div class="flash">{{ message }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="{% static 'automation/app.js' %}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

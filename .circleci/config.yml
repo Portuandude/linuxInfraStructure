@@ -1,0 +1,77 @@
+# CircleCI — GitHub Actions(.github/workflows/ci.yml)의 ax-test 잡과 같은 일을 CircleCI 문법으로.
+# 회사마다 CI 도구가 달라도 "테스트 → 이미지 빌드 → 배포" 흐름은 같다는 걸 보여주기 위한 설정.
+# 설명: docs/learning/04-ax/03-ci-docker-ecs.md
+version: 2.1
+
+jobs:
+  ax-test:
+    docker:
+      - image: cimg/python:3.13          # 첫 번째 이미지 = 명령이 실행되는 컨테이너
+      - image: postgres:16-alpine        # 두 번째 이미지 = 옆에 같이 뜨는 DB (localhost로 접속)
+        environment:
+          POSTGRES_USER: ax_user
+          POSTGRES_PASSWORD: changeme
+          POSTGRES_DB: ax_backoffice
+    environment:
+      POSTGRES_HOST: localhost
+      POSTGRES_USER: ax_user
+      POSTGRES_PASSWORD: changeme
+      POSTGRES_DB: ax_backoffice
+      LLM_PROVIDER: fake
+    working_directory: ~/project/ax
+    steps:
+      - checkout:
+          path: ~/project
+      - restore_cache:
+          keys:
+            - pip-v1-{{ checksum "requirements.txt" }}
+      - run:
+          name: 의존성 설치
+          command: pip install -r requirements.txt
+      - save_cache:
+          key: pip-v1-{{ checksum "requirements.txt" }}
+          paths:
+            - ~/.cache/pip
+      - run:
+          name: DB 준비 대기
+          command: |
+            for i in $(seq 1 30); do
+              python -c "import psycopg; psycopg.connect(host='localhost', user='ax_user', password='changeme', dbname='ax_backoffice')" && exit 0
+              sleep 1
+            done
+            exit 1
+      - run:
+          name: 마이그레이션 누락 검사
+          command: python manage.py makemigrations --check --dry-run
+      - run:
+          name: 테스트
+          command: python manage.py test -v 2
+
+  ax-image:
+    machine:
+      image: ubuntu-2404:current
+    steps:
+      - checkout
+      - run:
+          name: Docker 이미지 빌드 + 헬스체크
+          command: |
+            docker build -t ax-web:${CIRCLE_SHA1:0:7} ax
+            docker run -d --name ax -p 8000:8000 -e DJANGO_SECRET_KEY=ci ax-web:${CIRCLE_SHA1:0:7}
+            for i in $(seq 1 20); do
+              curl -fsS localhost:8000/health/ && exit 0
+              sleep 1
+            done
+            docker logs ax
+            exit 1
+      # 실제 배포 단계 예시 (AWS 자격 증명을 CircleCI Context에 넣은 뒤 사용):
+      #   - aws ecr get-login-password | docker login --username AWS --password-stdin $ECR_REGISTRY
+      #   - docker push $ECR_REGISTRY/ax-web:$TAG
+      #   - aws ecs update-service --cluster ax --service ax-web --force-new-deployment
+
+workflows:
+  ax:
+    jobs:
+      - ax-test
+      - ax-image:
+          requires:
+            - ax-test

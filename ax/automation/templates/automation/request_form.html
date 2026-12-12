@@ -1,0 +1,11 @@
+{% extends "automation/base.html" %}
+{% block content %}
+<div class="card narrow">
+  <h1>업무 요청하기</h1>
+  <p class="muted">등록하면 AI가 분류·우선순위·담당 팀을 정하고 한 줄 요약을 붙입니다.</p>
+  <form method="post" id="request-form">{% csrf_token %}
+    {{ form.as_p }}
+    <button class="btn" id="submit-btn">등록</button>
+  </form>
+</div>
+{% endblock %}

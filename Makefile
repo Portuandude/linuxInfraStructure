@@ -8,7 +8,7 @@ COMPOSE_DEV := $(COMPOSE) -f docker-compose.dev.yml
 CORE        := nginx app1 app2 app3 db
 
 .DEFAULT_GOAL := help
-.PHONY: help env up dev dev-core down ps logs config check test test-int clean loadtest
+.PHONY: help env up dev dev-core down ps logs config check test test-int clean loadtest ax-up ax-seed ax-test ax-down
 
 help: ## 사용 가능한 명령 목록
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  make %-10s %s\n", $$1, $$2}'
@@ -52,3 +52,16 @@ clean: ## ⚠️ 컨테이너 + DB/모니터링 데이터 볼륨까지 삭제 (�
 
 loadtest: ## k6 기본 부하 테스트 (baseline.js)
 	cd $(COMPOSE_DIR) && $(COMPOSE) --profile loadtest run --rm k6 run /scripts/baseline.js
+
+# ---- AX 백오피스 (ax/) — 설명: docs/learning/04-ax/ ----
+ax-up: ## AX 백오피스(Django + PostgreSQL) 기동 → http://localhost:8000
+	cd ax && docker compose up -d --build
+
+ax-seed: ## AX 데모 계정(admin / admin1234!)과 샘플 요청 12건 생성
+	cd ax && docker compose exec web python manage.py seed_demo
+
+ax-test: ## AX 테스트 (Python 3.13 + pip install -r ax/requirements.txt 필요, DB는 SQLite 자동)
+	cd ax && python manage.py test
+
+ax-down: ## AX 백오피스 중지
+	cd ax && docker compose down

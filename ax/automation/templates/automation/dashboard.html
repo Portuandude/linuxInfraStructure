@@ -1,0 +1,45 @@
+{% extends "automation/base.html" %}
+{% load humanize %}
+{% block content %}
+<h1>대시보드 <small class="muted">최근 {{ stats.days }}일</small></h1>
+
+<section class="tiles">
+  <div class="tile"><span class="label">전체 요청</span><b>{{ stats.total }}</b></div>
+  <div class="tile"><span class="label">처리 대기</span><b>{{ stats.open }}</b></div>
+  <div class="tile warn"><span class="label">긴급</span><b>{{ stats.urgent }}</b></div>
+  <div class="tile good"><span class="label">자동화 후보</span><b>{{ stats.automatable }}</b><span class="sub">{{ stats.automatable_ratio }}%</span></div>
+</section>
+
+<h2>AI 자동화 품질·비용</h2>
+<section class="tiles">
+  <div class="tile"><span class="label">분류 정확도(근사)</span><b>{% if stats.accuracy is not None %}{{ stats.accuracy }}%{% else %}-{% endif %}</b><span class="sub">사람이 고치지 않은 비율</span></div>
+  <div class="tile"><span class="label">평균 응답 시간</span><b>{{ stats.avg_latency_ms|intcomma }}ms</b><span class="sub">{{ stats.runs }}회 실행</span></div>
+  <div class="tile"><span class="label">추정 비용</span><b>${{ stats.est_cost_usd|floatformat:4 }}</b><span class="sub">토큰 {{ stats.tokens_in|intcomma }} / {{ stats.tokens_out|intcomma }}</span></div>
+  <div class="tile"><span class="label">LLM 실패 → 규칙 대체</span><b>{{ stats.fallbacks }}</b></div>
+</section>
+
+<div class="grid2">
+  <section class="card">
+    <h2>분류별 요청 수</h2>
+    <table>
+      <thead><tr><th>분류</th><th class="num">요청</th><th class="num">자동화 후보</th><th style="width:35%"></th></tr></thead>
+      <tbody>
+      {% for row in stats.by_category %}
+        <tr><td>{{ row.label }}</td><td class="num">{{ row.n }}</td><td class="num">{{ row.auto }}</td>
+          <td><div class="bar" style="width: {% widthratio row.n stats.total 100 %}%"></div></td></tr>
+      {% empty %}<tr><td colspan="4" class="muted">아직 요청이 없습니다.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <section class="card">
+    <h2>최근 요청</h2>
+    <ul class="plain">
+    {% for r in recent %}
+      <li><span class="pill p-{{ r.priority }}">{{ r.get_priority_display|default:"-" }}</span>
+        <a href="{% url 'automation:request_detail' r.pk %}">{{ r.title }}</a>
+        <span class="muted">· {{ r.get_assigned_team_display }}</span></li>
+    {% empty %}<li class="muted">아직 요청이 없습니다.</li>{% endfor %}
+    </ul>
+  </section>
+</div>
+{% endblock %}
