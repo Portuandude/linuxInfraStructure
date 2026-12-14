@@ -32,6 +32,9 @@
 
 자세한 설계는 [docs/architecture.md](docs/architecture.md), [docs/network-design.md](docs/network-design.md) 참고.
 
+> 📚 이 프로젝트의 바탕이 되는 기초 이론(서버 하드웨어, 스토리지, 네트워크·서브네팅, 리눅스·윈도우 서버, 트러블슈팅, 보고서 작성)은
+> [docs/field-engineer](docs/field-engineer/README.md)에 학습 문서와 문제집으로 정리되어 있습니다.
+
 ## 기술 스택
 
 | 영역 | 기술 |
