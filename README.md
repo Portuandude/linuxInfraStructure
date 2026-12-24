@@ -85,6 +85,11 @@ linuxinfrastructure/
 4. **[장애 주입 스크립트의 네트워크 인터페이스 오판](docs/incident-reports/2026-09-13-network-latency-test.md)** — 다중 네트워크 컨테이너에서 `eth0`가 의도한 네트워크가 아니었음 (Docker의 인터페이스 할당 순서는 compose.yml의 목록 순서와 무관)
 5. **[느린-정상 인스턴스가 자동 배제되지 않는 한계 발견](docs/incident-reports/2026-09-13-cpu-exhaustion-test.md)** — passive health check는 에러만 감지, 응답 지연은 감지 못함 (향후 개선 과제로 기록)
 
+## 처음 배우는 사람을 위한 과정
+
+인프라와 데브옵스를 아무것도 모르는 상태에서 시작해 이 저장소를 이해하는 데까지 올라가는 18단계 과정이
+[docs/bootcamp](docs/bootcamp/README.md)에 있습니다. 단계마다 교재, 실습과제, 정답, 자동 채점이 있습니다.
+
 ## 시작하기
 
 ```bash
